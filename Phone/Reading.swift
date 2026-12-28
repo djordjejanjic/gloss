@@ -35,6 +35,7 @@ final class Reading {
         close()
         let size = CGSize(width: image.width / 3, height: image.height / 3)
         picture = Picture(image: image, size: size)
+        Task { await Settings.shared.translator.prepare() }
         let page = Task { try await Reader.read(image, size: size) }
         self.page = page
         Task {

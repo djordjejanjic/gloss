@@ -2,15 +2,14 @@ import Foundation
 import Observation
 
 enum Engine: String, CaseIterable, Identifiable {
-    #if os(macOS)
-    case local
-    #endif
-    case claude, openAI
+    case local, claude, openAI
     var id: Self { self }
     var name: String {
         switch self {
         #if os(macOS)
         case .local: "On this Mac"
+        #else
+        case .local: "On this iPhone"
         #endif
         case .claude: "Claude"
         case .openAI: "OpenAI-compatible"
@@ -42,6 +41,8 @@ final class Settings {
         switch engine {
         #if os(macOS)
         case .local: OllamaTranslator(model: localModel)
+        #else
+        case .local: PhoneTranslator()
         #endif
         case .claude: ClaudeTranslator(key: claudeKey, model: claudeModel)
         case .openAI: OpenAITranslator(address: openAIAddress, key: openAIKey, model: openAIModel)
@@ -57,7 +58,7 @@ final class Settings {
         holdKey = d.string(forKey: "holdKey").flatMap(HoldKey.init) ?? .option
         localModel = d.string(forKey: "localModel") ?? LocalModel.best.id
         #else
-        engine = d.string(forKey: "engine").flatMap(Engine.init) ?? .claude
+        engine = d.string(forKey: "engine").flatMap(Engine.init) ?? (ModelFile.fits ? .local : .claude)
         #endif
         claudeModel = d.string(forKey: "claudeModel") ?? ClaudeTranslator.models[0].id
         openAIAddress = d.string(forKey: "openAIAddress") ?? "https://api.openai.com/v1"

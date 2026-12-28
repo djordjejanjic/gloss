@@ -164,20 +164,28 @@ open build/release/Build/Products/Release/Gloss.app
 The iPhone version is new, and you must build it from source. An iPhone app cannot read the text in a different app.
 Thus a shortcut takes a screenshot and gives it to Gloss. You then select the words in the picture.
 
-You need an API key, or Ollama on a Mac that your iPhone can connect to.
+Gloss can translate on the iPhone itself, without a network. This needs an iPhone with 8 GB of memory or more, and a
+4.2 GB download. On a different iPhone, use an API key.
 
 1. Connect your iPhone to your Mac.
-2. Open `Gloss.xcodeproj` in Xcode. Select the **GlossPhone** scheme and your team, and click **Run**.
+2. In Terminal, run `Tools/get-llama.sh` and `xcodegen generate`. The script gets the software that runs the model.
+   Then open `Gloss.xcodeproj` in Xcode, select the **GlossPhone** scheme and your team, and click **Run**.
 3. In the Shortcuts app, make a new shortcut.
 4. Add the action **Take Screenshot**.
 5. Add the action **Translate from Picture** from Gloss.
 6. Set the Action button or Back Tap to this shortcut in the Settings app.
-7. In Gloss, select your language and enter the data for your service. Then tap **Try it**.
+7. In Gloss, select your language.
+8. Tap **Download** and wait until the model is on your iPhone. If you use an API key, enter it and do not download the
+   model.
+9. Tap **Try it**.
 
 To translate, start the shortcut while you read. Then drag your finger across the words, or tap one word. To go back to
 your book, swipe right along the bottom edge of the screen.
 
 Gloss does not save the screenshot, and removes it when you go out of the app.
+
+The iPhone uses [a smaller version](https://huggingface.co/mradermacher/Hy-MT3-7B-i1-GGUF) of the model that we recommend
+for the Mac. Its translations were almost the same in our tests.
 
 ## License
 

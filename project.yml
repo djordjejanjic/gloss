@@ -50,10 +50,28 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_BUNDLE_IDENTIFIER: com.sysi.gloss.phone
         PRODUCT_NAME: Gloss
+        # llama.cpp has no package for the simulator, so only the iPhone itself can run a model.
+        FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]: $(SRCROOT)/Vendor
+        OTHER_LDFLAGS[sdk=iphoneos*]: -framework llama
+        LD_RUNPATH_SEARCH_PATHS: $(inherited) @executable_path/Frameworks
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
         PRODUCT_MODULE_NAME: GlossPhone
         TARGETED_DEVICE_FAMILY: "1"
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
+    postBuildScripts:
+      - name: Add llama.cpp
+        basedOnDependencyAnalysis: false
+        script: |
+          [ "$PLATFORM_NAME" = iphoneos ] || exit 0
+          to="$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH"
+          mkdir -p "$to"
+          rsync -a --delete --exclude Headers --exclude Modules "$SRCROOT/Vendor/llama.framework" "$to/"
+          [ -z "$EXPANDED_CODE_SIGN_IDENTITY" ] || codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" "$to/llama.framework"
+    entitlements:
+      path: build/Phone.entitlements
+      properties:
+        com.apple.developer.kernel.increased-memory-limit: true
     info:
       path: build/PhoneInfo.plist
       properties:

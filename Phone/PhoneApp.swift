@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct PhoneApp: App {
     @Environment(\.scenePhase) private var phase
+    @UIApplicationDelegateAdaptor private var delegate: PhoneDelegate
     private let reading = Reading.shared
 
     init() {
@@ -25,7 +26,18 @@ struct PhoneApp: App {
         }
         .onChange(of: phase) {
             // The picture shows what was on the screen, so it goes when the reader goes back to the book.
-            if phase == .background { reading.close() }
+            if phase == .background {
+                reading.close()
+                Task { await PhoneTranslator.rest() }
+            }
         }
+    }
+}
+
+/// The system wakes the app here when the model has arrived while Gloss was closed.
+private final class PhoneDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        ModelFile.shared.finishedInBackground = completionHandler
     }
 }

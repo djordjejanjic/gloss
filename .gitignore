@@ -3,3 +3,4 @@
 build/
 DerivedData/
 Config/Local.xcconfig
+Vendor/

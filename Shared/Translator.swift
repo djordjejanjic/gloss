@@ -185,7 +185,7 @@ private func message(in json: [String: Any]) -> String? {
     (json["error"] as? [String: Any])?["message"] as? String ?? json["error"] as? String
 }
 
-private extension AsyncThrowingStream where Element == String, Failure == Error {
+extension AsyncThrowingStream where Element == String, Failure == Error {
     static func failing(_ message: String) -> Self {
         Self { $0.finish(throwing: TranslationError(message)) }
     }
