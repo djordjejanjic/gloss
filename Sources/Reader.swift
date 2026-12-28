@@ -11,8 +11,14 @@ enum Reader {
     /// False until macOS has prepared the model.
     @MainActor private(set) static var isReady = false
 
+    /// The part of a screen or picture to read: the words, and enough around them for the sentence and the column.
+    static func region(around words: CGRect, in size: CGSize) -> CGRect {
+        words.insetBy(dx: -700, dy: -300).intersection(CGRect(origin: .zero, size: size)).integral
+    }
+
+    /// Reads the part of a screen around the words. All places are measured from the bottom left of the screen.
     @MainActor
-    static func read(_ screen: NSScreen) async throws -> Page {
+    static func read(_ screen: NSScreen, around words: CGRect) async throws -> Page {
         let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let display = content.displays.first(where: { $0.displayID == id }) else {
@@ -23,20 +29,26 @@ enum Reader {
         let configuration = SCStreamConfiguration()
         // Small text on a 1x display is read more reliably when enlarged.
         let scale = max(screen.backingScaleFactor, 2)
-        configuration.width = Int(screen.frame.width * scale)
-        configuration.height = Int(screen.frame.height * scale)
+        let region = region(around: words, in: screen.frame.size)
+        // Here the place is measured from the top.
+        configuration.sourceRect = CGRect(
+            x: region.minX, y: screen.frame.height - region.maxY, width: region.width, height: region.height)
+        configuration.width = Int(region.width * scale)
+        configuration.height = Int(region.height * scale)
+        // Without this, a 1x display is not enlarged: its picture fills only one corner, and every word is in the wrong place.
+        configuration.scalesToFit = true
         configuration.showsCursor = false
         let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration)
-        return try await read(image, size: screen.frame.size)
+        return try await read(image, size: region.size, origin: region.origin)
     }
 
-    static func read(_ image: CGImage, size: CGSize) async throws -> Page {
+    static func read(_ image: CGImage, size: CGSize, origin: CGPoint = .zero) async throws -> Page {
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
         // Not automatic detection: that loads a second model, which stalls the first page by half a minute.
         request.recognitionLanguages = languages
         let observations = try await request.perform(on: image)
-        let fragments = observations.compactMap { line(from: $0, size: size) }
+        let fragments = observations.compactMap { line(from: $0, size: size, origin: origin) }
         return Page(fragments: fragments)
     }
 
@@ -54,12 +66,12 @@ enum Reader {
         await MainActor.run { isReady = true }
     }
 
-    private static func line(from observation: RecognizedTextObservation, size: CGSize) -> Line? {
+    private static func line(from observation: RecognizedTextObservation, size: CGSize, origin: CGPoint) -> Line? {
         guard let candidate = observation.topCandidates(1).first else { return nil }
         let text = candidate.string
         let words = text.split(whereSeparator: \.isWhitespace).compactMap { part -> Word? in
             guard let box = candidate.boundingBox(for: part.startIndex..<part.endIndex)?.boundingBox.cgRect else { return nil }
-            let rect = CGRect(x: box.minX * size.width, y: box.minY * size.height,
+            let rect = CGRect(x: origin.x + box.minX * size.width, y: origin.y + box.minY * size.height,
                               width: box.width * size.width, height: box.height * size.height)
             return Word(text: String(part), rect: rect)
         }
