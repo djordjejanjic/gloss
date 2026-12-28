@@ -46,12 +46,14 @@ folder.
 1. Open Gloss. The settings window opens.
 2. Next to **Accessibility**, click **Allow…**.
 3. In System Settings, set the switch for Gloss to on.
-4. In the settings of Gloss, select your language in **Translate into**.
-5. If the settings show **Ollama is not installed**, click **Get Ollama**. Install Ollama and open it one time.
-6. Next to **This model is not on your Mac yet**, click **Download**.
-7. Click **Try it** to make sure that the translation works.
+4. Next to **Screen Recording**, click **Allow…** and set the switch to on. We recommend this permission.
+5. If macOS tells you to open Gloss again, do so.
+6. In the settings of Gloss, select your language in **Translate into**.
+7. If the settings show **Ollama is not installed**, click **Get Ollama**. Install Ollama and open it one time.
+8. Next to **This model is not on your Mac yet**, click **Download**.
+9. Click **Try it** to make sure that the translation works.
 
-To use an API key and not a local model, do not do steps 5 and 6. Refer to [Use an API key](#use-an-api-key).
+To use an API key and not a local model, do not do steps 7 and 8. Refer to [Use an API key](#use-an-api-key).
 
 ## Translate
 
@@ -61,9 +63,16 @@ To use an API key and not a local model, do not do steps 5 and 6. Refer to [Use 
 
 To close the translation, press Esc, click, or scroll.
 
-Some text is part of a picture, for example a label in a figure or a scanned page. Gloss can read this text from the
-screen. To use this function, click **Allow…** next to **Screen Recording** in the settings. Then hold Option and drag
-across the text. The first time, macOS can use approximately 30 seconds to prepare.
+### Why we recommend Screen Recording
+
+Gloss first asks the app for the text that you selected. Some apps do not always give this text. Apple Books is one of
+them. Gloss then takes a picture of the screen and reads the words from it.
+
+With this permission, Gloss can also read text that you cannot select, for example a label in a figure or a scanned page.
+Hold Option and drag across the text.
+
+If you do not give this permission, some selections show a message and no translation. The first time that Gloss reads
+the screen, macOS can use approximately 30 seconds to prepare.
 
 ## Select a model
 
@@ -102,7 +111,8 @@ The service can charge you for each translation.
 | Problem | What to do |
 | --- | --- |
 | No translation comes into view | Make sure that the Accessibility permission is on, and that you hold Option before you select |
-| The permission is on, but Gloss shows **Allow…** | In System Settings, remove Gloss from the Accessibility list. Then click **Allow…** again |
+| "Gloss did not get this text from the app" | Give the Screen Recording permission. Then open Gloss again |
+| The permission is on, but Gloss shows **Allow…** | In System Settings, remove Gloss from the list of that permission. Then click **Allow…** again |
 | "Ollama is not running" | Open Ollama, or run `ollama serve` in Terminal |
 | Option does a different task in your app | In the settings, set **Hold while selecting** to a different key |
 | The first translation is slow | Wait. Ollama puts the model into memory first |

@@ -18,46 +18,107 @@ enum SelectedText {
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
     }
 
-    /// The selection made by a drag between two points. An older selection somewhere else doesn't count.
-    static func read(from start: CGPoint, to end: CGPoint) -> Selection? {
-        let drag = CGRect(x: min(start.x, end.x), y: min(start.y, end.y), width: abs(start.x - end.x), height: abs(start.y - end.y))
-        for element in candidates(at: start) {
-            guard let selection = webSelection(in: element) ?? plainSelection(in: element) else { continue }
-            if let rect = selection.rect, !rect.intersects(drag.insetBy(dx: -30, dy: -30)) { continue }
-            return selection
+    /// What the last call found, for the log. It holds sizes and places, never the text.
+    private(set) static var report = ""
+
+    /// The selection made by a drag. An older selection in another app doesn't count.
+    /// Books often doesn't report its selection. With `usingPointer`, the text between the ends of the drag also counts.
+    static func read(_ drag: Drag, usingPointer: Bool) -> Selection? {
+        let system = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(system, 0.5)
+        let pointed = [drag.start, drag.end].compactMap { element(at: $0, in: system) }
+        let focused = element(system, kAXFocusedUIElementAttribute)
+        let app = pointed.first.map(processID)
+
+        report = "drag \(brief(drag.area))"
+        let deadline = ContinuousClock.now + .seconds(1)
+        var seen = Set<AXUIElement>()
+        var elements: [AXUIElement] = []
+        for first in pointed + [focused].compactMap({ $0 }) {
+            var next: AXUIElement? = first
+            while let current = next, ContinuousClock.now < deadline, seen.insert(current).inserted {
+                AXUIElementSetMessagingTimeout(current, 0.5)
+                next = element(current, kAXParentAttribute)
+                elements.append(current)
+                guard let selection = webSelection(in: current) ?? plainSelection(in: current) else { continue }
+                report += ", \(selection.text.count) characters at \(selection.rect.map(brief) ?? "no place")"
+                // Books can give a wrong place for the right text, so the place alone doesn't rule out a selection.
+                let isNear = selection.rect.map(drag.isNear) ?? true
+                guard isNear || app == nil || processID(current) == app else { continue }
+                return Selection(text: selection.text, context: selection.context, rect: isNear ? selection.rect : nil)
+            }
         }
+        report += ", looked at \(seen.count) elements from \(pointed.map { value($0, kAXRoleAttribute) as? String ?? "?" })"
+        guard usingPointer, pointed.count == 2 else { return nil }
+
+        // What the pointer touched has to hold the first and the last word, or the app and Gloss measure differently.
+        let touched = pointed.map { BookText.clean(value($0, kAXValueAttribute) as? String ?? "") }
+        for current in elements where ContinuousClock.now < deadline {
+            guard let selection = webText(in: current, between: drag) else { continue }
+            let words = selection.text.split(separator: " ")
+            let isTouched = touched.allSatisfy { text in
+                [words.first, words.last].compactMap { $0 }.contains { text.contains($0) }
+            }
+            let isNear = selection.rect.map(drag.isNear) ?? true
+            report += ", between the points \(selection.text.count) characters at \(selection.rect.map(brief) ?? "no place")"
+                + (isTouched ? "" : ", not what the pointer touched")
+            return isTouched ? Selection(text: selection.text, context: selection.context, rect: isNear ? selection.rect : nil) : nil
+        }
+        report += ", no text between the points"
         return nil
     }
 
-    /// The element under the pointer and the focused one, each with the elements that contain it.
-    private static func candidates(at point: CGPoint) -> [AXUIElement] {
-        let system = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(system, 0.5)
+    private static func element(at point: CGPoint, in system: AXUIElement) -> AXUIElement? {
         let flipped = flip(CGRect(origin: point, size: .zero)).origin
         var hit: AXUIElement?
         AXUIElementCopyElementAtPosition(system, Float(flipped.x), Float(flipped.y), &hit)
+        return hit
+    }
 
-        var result: [AXUIElement] = []
-        for first in [hit, element(system, kAXFocusedUIElementAttribute)] {
-            var next = first
-            for _ in 0..<12 {
-                guard let current = next else { break }
-                AXUIElementSetMessagingTimeout(current, 0.5)
-                result.append(current)
-                next = element(current, kAXParentAttribute)
-            }
-        }
-        return result
+    private static func processID(_ element: AXUIElement) -> pid_t {
+        var pid: pid_t = 0
+        AXUIElementGetPid(element, &pid)
+        return pid
+    }
+
+    private static func brief(_ rect: CGRect) -> String {
+        "\(Int(rect.minX)),\(Int(rect.minY)) \(Int(rect.width))x\(Int(rect.height))"
     }
 
     // MARK: Books, Safari, Mail and other apps that show web content
 
     private static func webSelection(in element: AXUIElement) -> Selection? {
         guard let range = value(element, "AXSelectedTextMarkerRange"), CFGetTypeID(range) == AXTextMarkerRangeGetTypeID() else { return nil }
-        let text = BookText.clean(value(element, "AXStringForTextMarkerRange", range) as? String ?? "")
-        guard !text.isEmpty else { return nil }
+        return webText(in: element, range as! AXTextMarkerRange)
+    }
 
-        let start = AXTextMarkerRangeCopyStartMarker(range as! AXTextMarkerRange)
+    /// The whole words from one end of the drag to the other. The app doesn't need to report a selection for this.
+    private static func webText(in element: AXUIElement, between drag: Drag) -> Selection? {
+        let markers = [drag.start, drag.end].compactMap { point -> CFTypeRef? in
+            var flipped = flip(CGRect(origin: point, size: .zero)).origin
+            return AXValueCreate(.cgPoint, &flipped).flatMap { value(element, "AXTextMarkerForPosition", $0) }
+        }
+        guard markers.count == 2,
+              let range = value(element, "AXTextMarkerRangeForUnorderedTextMarkers", markers as CFArray),
+              CFGetTypeID(range) == AXTextMarkerRangeGetTypeID() else { return nil }
+        var start = AXTextMarkerRangeCopyStartMarker(range as! AXTextMarkerRange)
+        var end = AXTextMarkerRangeCopyEndMarker(range as! AXTextMarkerRange)
+        if let word = value(element, "AXLeftWordTextMarkerRangeForTextMarker", start), CFGetTypeID(word) == AXTextMarkerRangeGetTypeID() {
+            start = AXTextMarkerRangeCopyStartMarker(word as! AXTextMarkerRange)
+        }
+        if let word = value(element, "AXRightWordTextMarkerRangeForTextMarker", end), CFGetTypeID(word) == AXTextMarkerRangeGetTypeID() {
+            end = AXTextMarkerRangeCopyEndMarker(word as! AXTextMarkerRange)
+        }
+        return webText(in: element, AXTextMarkerRangeCreate(kCFAllocatorDefault, start, end))
+    }
+
+    private static func webText(in element: AXUIElement, _ range: AXTextMarkerRange) -> Selection? {
+        let text = BookText.clean(value(element, "AXStringForTextMarkerRange", range) as? String ?? "")
+        guard !text.isEmpty else {
+            report += ", a range without text"
+            return nil
+        }
+        let start = AXTextMarkerRangeCopyStartMarker(range)
         let sentence = value(element, "AXSentenceTextMarkerRangeForTextMarker", start)
             .flatMap { value(element, "AXStringForTextMarkerRange", $0) as? String }
         let rect = value(element, "AXBoundsForTextMarkerRange", range).flatMap(rect)

@@ -53,24 +53,24 @@ final class Controller {
         self.start = nil
         let end = NSEvent.mouseLocation
         guard clicks > 1 || hypot(end.x - start.x, end.y - start.y) > 4 else { return }
-        translate(from: start, to: end)
+        translate(Drag(start: start, end: end))
     }
 
-    func translate(from start: CGPoint, to end: CGPoint) {
-        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(end) }) else { return }
+    func translate(_ drag: Drag) {
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(drag.end) }) else { return }
         dismiss()
         escape.isActive = true
         work = Task {
-            var anchor = CGRect(origin: end, size: .zero).offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY)
+            var anchor = drag.area.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY)
             do {
                 let request: TranslationRequest
-                if let selection = await selection(from: start, to: end) {
-                    log.info("used the selected text")
+                if let selection = await selection(drag) {
+                    log.info("used the selected text: \(SelectedText.report, privacy: .public)")
                     if let rect = selection.rect { anchor = rect.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY) }
                     request = TranslationRequest(text: selection.text, context: selection.context, language: settings.language)
                 } else {
-                    log.info("read the screen")
-                    guard let passage = try await passageOnScreen(screen, from: start, to: end, message: {
+                    log.info("read the screen: \(SelectedText.report, privacy: .public)")
+                    guard let passage = try await passageOnScreen(screen, drag, message: {
                         show($0, over: anchor, on: screen)
                     }) else { return dismiss() }
                     try Task.checkCancellation()
@@ -88,21 +88,22 @@ final class Controller {
     }
 
     /// Apps update their selection a moment after the mouse goes up, so this asks a few times.
-    private func selection(from start: CGPoint, to end: CGPoint) async -> SelectedText.Selection? {
+    private func selection(_ drag: Drag) async -> SelectedText.Selection? {
         guard SelectedText.isAllowed else { return nil }
-        for _ in 0..<4 {
-            try? await Task.sleep(for: .milliseconds(50))
-            if let selection = SelectedText.read(from: start, to: end) { return selection }
+        for attempt in 0..<6 {
+            try? await Task.sleep(for: .milliseconds(attempt < 3 ? 50 : 150))
+            if Task.isCancelled { return nil }
+            if let selection = SelectedText.read(drag, usingPointer: attempt >= 2) { return selection }
         }
         return nil
     }
 
     private func passageOnScreen(
-        _ screen: NSScreen, from start: CGPoint, to end: CGPoint, message: (String) -> Void
+        _ screen: NSScreen, _ drag: Drag, message: (String) -> Void
     ) async throws -> Passage? {
         guard CGPreflightScreenCaptureAccess() else {
             throw TranslationError(SelectedText.isAllowed
-                ? "This text can't be selected. To read it from the screen, allow Screen Recording in Gloss's settings."
+                ? "Gloss did not get this text from the app. To read it from the screen, allow Screen Recording in Gloss's settings."
                 : "Allow Accessibility in Gloss's settings, so that it can see the text you select.")
         }
         if !Reader.isReady {
@@ -110,7 +111,8 @@ final class Controller {
         }
         let page = try await Reader.read(screen)
         let origin = screen.frame.origin
-        let (from, to) = (CGPoint(x: start.x - origin.x, y: start.y - origin.y), CGPoint(x: end.x - origin.x, y: end.y - origin.y))
+        let from = CGPoint(x: drag.start.x - origin.x, y: drag.start.y - origin.y)
+        let to = CGPoint(x: drag.end.x - origin.x, y: drag.end.y - origin.y)
         guard let first = page.word(at: from) ?? page.word(at: to) else { return nil }
         return page.passage(from: first, to: page.word(near: to, inColumnOf: first))
     }

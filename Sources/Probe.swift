@@ -35,7 +35,7 @@ enum Probe {
         if d.bool(forKey: "live") {
             Task {
                 await Reader.warmUp()
-                controller.translate(from: point("from"), to: point("to"))
+                controller.translate(Drag(start: point("from"), end: point("to")))
                 try? await Task.sleep(for: .seconds(d.string(forKey: "stay").flatMap(Double.init) ?? 3))
                 exit(0)
             }
@@ -71,8 +71,11 @@ enum Probe {
         let view = OverlayView()
         view.frame = CGRect(origin: .zero, size: size)
         view.safeArea = view.bounds
-        view.marks = passage.marks
-        view.showBubble(text, over: passage.marks.dropFirst().reduce(passage.marks[0]) { $0.union($1) }, theme: settings.theme)
+        // With `-selected YES`, the bubble goes where it goes for text that the app itself has selected.
+        let isSelected = UserDefaults.standard.bool(forKey: "selected")
+        view.marks = isSelected ? [] : passage.marks
+        let place = passage.marks.dropFirst().reduce(passage.marks[0]) { $0.union($1) }
+        view.showBubble(text, over: isSelected ? Drag(start: scaled(from), end: scaled(to)).area : place, theme: settings.theme)
         let backdrop = NSImageView(image: NSImage(cgImage: image, size: size))
         backdrop.frame = view.bounds
         let root = NSView(frame: view.bounds)

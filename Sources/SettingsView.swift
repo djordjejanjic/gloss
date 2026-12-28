@@ -17,7 +17,7 @@ struct SettingsView: View {
                         permission("Accessibility", "Needed to see the text you select.") { SelectedText.askPermission() }
                     }
                     if !canRead {
-                        permission("Screen Recording", "Optional. For text you can't select, like figures and scans.") {
+                        permission("Screen Recording", "Recommended. Books and other apps don't always share the selected text. Gloss then reads it from the screen.") {
                             CGRequestScreenCaptureAccess()
                         }
                     }
