@@ -1,0 +1,142 @@
+<p align="center"><img src="docs/icon.png" width="128" alt="Gloss icon"></p>
+
+# Gloss
+
+Gloss is a macOS app that translates words while you read. Hold Option and select words in a book. Gloss shows the
+translation above the words.
+
+![A book page. A small bubble above the selected words shows their translation.](docs/demo.png)
+
+- Gloss translates on your Mac with a local model, or online with your own API key.
+- Gloss reads the full sentence to find the correct meaning. In a book about physics, "current" becomes "struja"
+  (electricity) in Serbian, not "trenutni" (at this time).
+- Gloss can translate into 31 languages. We tested only translations from English into Serbian.
+
+## What you need
+
+| Item | When you need it | How to get it |
+| --- | --- | --- |
+| macOS 26 or later | Always | |
+| [Ollama](https://ollama.com/download/mac) | To translate on your Mac | Download the app, or run `brew install --cask ollama-app` |
+| A local model | To translate on your Mac | Click **Download** in the settings of Gloss |
+| An API key | To translate online | Get a key from Claude, or from a service with an OpenAI-compatible API |
+
+You need Ollama and a local model, or an API key. You do not need both.
+
+## Install
+
+Run this command in Terminal:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/djordjejanjic/gloss/main/install.sh | sh
+```
+
+The command downloads the newest release, does a check of its checksum, and puts Gloss in `/Applications`. You can
+read [the script](install.sh) before you run it.
+
+Gloss is not in the App Store, and Apple did not notarize it. If you download `Gloss.zip` with a browser, macOS
+blocks the app. Use the command.
+
+## Set up
+
+1. Open Gloss. The settings window opens.
+2. Next to **Accessibility**, click **Allow…**.
+3. In System Settings, set the switch for Gloss to on.
+4. In the settings of Gloss, select your language in **Translate into**.
+5. If the settings show **Ollama is not installed**, click **Get Ollama**. Install Ollama and open it one time.
+6. Next to **This model is not on your Mac yet**, click **Download**.
+7. Click **Try it** to make sure that the translation works.
+
+To use an API key and not a local model, do not do steps 5 and 6. Refer to [Use an API key](#use-an-api-key).
+
+## Translate
+
+1. Hold Option.
+2. Select the words with the pointer. For one word, you can double-click it.
+3. Release the mouse button. The translation comes into view above the words.
+
+To close the translation, press Esc, click, or scroll.
+
+Some text is part of a picture, for example a label in a figure or a scanned page. Gloss can read this text from the
+screen. To use this function, click **Allow…** next to **Screen Recording** in the settings. Then hold Option and drag
+across the text. The first time, macOS can use approximately 30 seconds to prepare.
+
+## Select a model
+
+We recommend **Hy-MT3 7B**. It gave the best translations in our tests of small models.
+
+| Model | Download | Memory | Use it when |
+| --- | --- | --- | --- |
+| **Hy-MT3 7B** (recommended) | 5.1 GB | 6 GB | Your Mac has 16 GB of memory or more |
+| Hy-MT3 1.8B | 1.9 GB | 2 GB | Your Mac has less memory. This model is frequently incorrect for single words |
+
+Ollama removes the model from memory after 5 minutes without a translation. The model list also shows the other models
+that you have in Ollama. We did not test them.
+
+A local model can make errors. If a translation is important, do a check with a different source.
+
+## Use an API key
+
+1. In the settings, set **Translate with** to **Claude** or **OpenAI-compatible**.
+2. Enter your API key.
+3. If you use an OpenAI-compatible service, enter its address and the name of a model.
+4. If you use Claude, select a model. Haiku is the fastest and has the lowest price.
+5. Click **Try it**.
+
+The service can charge you for each translation.
+
+## Your data
+
+- With a local model, the text stays on your Mac.
+- With an API key, Gloss sends the selected words and the sentence around them to the service that you selected.
+- Gloss keeps your API key in the macOS Keychain.
+- Gloss uses a picture of the screen only when it cannot get the selected text. It does not save or send the picture.
+- Gloss does not collect data about you.
+
+## Correct a problem
+
+| Problem | What to do |
+| --- | --- |
+| No translation comes into view | Make sure that the Accessibility permission is on, and that you hold Option before you select |
+| The permission is on, but Gloss shows **Allow…** | In System Settings, remove Gloss from the Accessibility list. Then click **Allow…** again |
+| "Ollama is not running" | Open Ollama, or run `ollama serve` in Terminal |
+| Option does a different task in your app | In the settings, set **Hold while selecting** to a different key |
+| The first translation is slow | Wait. Ollama puts the model into memory first |
+
+## Update or remove Gloss
+
+To update Gloss, run the install command again. Then give the permissions again, because macOS connects them to one
+build of the app.
+
+To remove Gloss and the recommended model, quit Gloss and run these commands:
+
+```sh
+rm -rf /Applications/Gloss.app
+ollama rm hy-mt3-7b
+```
+
+## Build from source
+
+You need Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+```sh
+brew install xcodegen
+git clone https://github.com/djordjejanjic/gloss.git
+cd gloss
+xcodegen generate
+xcodebuild -project Gloss.xcodeproj -scheme Gloss -configuration Release -derivedDataPath build/release build
+open build/release/Build/Products/Release/Gloss.app
+```
+
+- To run the tests, use `xcodebuild -project Gloss.xcodeproj -scheme Gloss -derivedDataPath build/dd test`.
+- To make the files for a release, use `Tools/release.sh`.
+- To sign with your own certificate, read `Config/Signing.xcconfig`.
+
+| File | Function |
+| --- | --- |
+| `Sources/Controller.swift` | Finds the selection and shows the translation |
+| `Sources/SelectedText.swift` | Gets the selected text from the other app |
+| `Sources/Reader.swift` | Reads text from the screen |
+| `Sources/Page.swift` | Finds words, lines and columns in the text from the screen |
+| `Sources/Translator.swift` | Sends the text to Ollama, Claude or an OpenAI-compatible service |
+| `Sources/Overlay.swift` | Draws the bubble |

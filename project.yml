@@ -1,0 +1,58 @@
+name: Gloss
+options:
+  bundleIdPrefix: com.sysi
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    ENABLE_HARDENED_RUNTIME: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Gloss:
+    type: application
+    platform: macOS
+    sources:
+      - Sources
+      - path: Resources/AppIcon.icon
+        type: file
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        PRODUCT_BUNDLE_IDENTIFIER: com.sysi.gloss
+    info:
+      path: build/Info.plist
+      properties:
+        LSUIElement: true
+        CFBundleDisplayName: Gloss
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+  GlossTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - Tests
+      - path: Sources/Page.swift
+      - path: Sources/BookText.swift
+      - path: Sources/Language.swift
+      - path: Sources/Theme.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sysi.gloss.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Gloss:
+    build:
+      targets:
+        Gloss: all
+        GlossTests: [test]
+    test:
+      targets: [GlossTests]
