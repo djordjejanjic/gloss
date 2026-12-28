@@ -97,17 +97,23 @@ struct PhoneSettingsView: View {
         case .downloading(let bytes):
             VStack(alignment: .leading, spacing: 6) {
                 ProgressView(value: min(Double(bytes) / Double(ModelFile.bytes), 1))
-                Text("\(bytes.formatted(.byteCount(style: .file))) of \(size). You can use other apps while it downloads.")
+                Text(model.isNetworkMetered
+                    ? "Waiting for Wi-Fi. This network is a hotspot or mobile data, and the model is \(size)."
+                    : "\(bytes.formatted(.byteCount(style: .file, spellsOutZero: false))) of \(size). You can use other apps while it downloads.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
-            Button("Pause") { model.pause() }
+            Button("Pause") { Task { await model.pause() } }
         case .checking:
             LabeledContent("Checking the download…") { ProgressView() }
         case .ready:
-            LabeledContent(ModelFile.name) {
+            HStack {
+                Text(ModelFile.name)
+                Spacer()
                 Button("Remove", role: .destructive) { isRemoving = true }
+                    // Without this, a tap anywhere in the row counts.
+                    .buttonStyle(.borderless)
                     .confirmationDialog("Remove the model from this iPhone?", isPresented: $isRemoving, titleVisibility: .visible) {
                         Button("Remove", role: .destructive) {
                             Task {
