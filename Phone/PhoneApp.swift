@@ -28,7 +28,12 @@ struct PhoneApp: App {
             // The picture shows what was on the screen, so it goes when the reader goes back to the book.
             if phase == .background {
                 reading.close()
-                Task { await PhoneTranslator.rest() }
+                // iOS can stop the app at any time now, so ask for the moment that this takes.
+                let time = UIApplication.shared.beginBackgroundTask()
+                Task {
+                    await PhoneTranslator.rest()
+                    UIApplication.shared.endBackgroundTask(time)
+                }
             }
         }
     }

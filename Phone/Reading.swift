@@ -18,6 +18,7 @@ final class Reading {
     private(set) var bubble: String?
 
     private var page: Task<Page, Error>?
+    private var preparation: Task<Void, Never>?
     /// The words, once they have been read.
     private var words: Page?
     private var drag: (start: CGPoint, end: CGPoint)?
@@ -35,7 +36,7 @@ final class Reading {
         close()
         let size = CGSize(width: image.width / 3, height: image.height / 3)
         picture = Picture(image: image, size: size)
-        Task { await Settings.shared.translator.prepare() }
+        preparation = Task { await Settings.shared.translator.prepare() }
         let page = Task { try await Reader.read(image, size: size) }
         self.page = page
         Task {
@@ -49,6 +50,8 @@ final class Reading {
         clear()
         page?.cancel()
         page = nil
+        preparation?.cancel()
+        preparation = nil
         words = nil
         picture = nil
     }

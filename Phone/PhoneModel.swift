@@ -13,8 +13,12 @@ actor PhoneModel {
     private var file: URL?
     private var model: OpaquePointer?
     private var context: OpaquePointer?
+    private var rest: Task<Void, Error>?
 
     func load(_ file: URL) throws {
+        // The reader can have left while this waited for its turn.
+        try Task.checkCancellation()
+        defer { restSoon() }
         if self.file == file, context != nil { return }
         unload()
         llama_log_set({ _, _, _ in }, nil)
@@ -55,7 +59,18 @@ actor PhoneModel {
         }
     }
 
+    /// The model needs memory only while there is something to translate.
+    private func restSoon() {
+        rest?.cancel()
+        rest = Task {
+            try await Task.sleep(for: .seconds(30))
+            try Task.checkCancellation()
+            unload()
+        }
+    }
+
     func unload() {
+        rest?.cancel()
         if let context { llama_free(context) }
         if let model { llama_model_free(model) }
         (file, model, context) = (nil, nil, nil)
@@ -66,6 +81,8 @@ actor PhoneModel {
         guard let model, let context, let words = llama_model_get_vocab(model) else {
             throw TranslationError("The model is not loaded.")
         }
+        // The time starts again when the answer is complete.
+        defer { restSoon() }
         var tokens = [llama_token](repeating: 0, count: prompt.utf8.count + 8)
         let count = llama_tokenize(words, prompt, Int32(prompt.utf8.count), &tokens, Int32(tokens.count), false, true)
         let room = Int(llama_n_ctx(context))

@@ -184,6 +184,9 @@ your book, swipe right along the bottom edge of the screen.
 
 Gloss does not save the screenshot, and removes it when you go out of the app.
 
+The model uses memory only while you translate. Gloss removes it from memory when you go out of the app, or after
+30 seconds without a translation. It loads the model again when you need it, which takes a few seconds.
+
 The iPhone uses [a smaller version](https://huggingface.co/mradermacher/Hy-MT3-7B-i1-GGUF) of the model that we recommend
 for the Mac. Its translations were almost the same in our tests.
 
