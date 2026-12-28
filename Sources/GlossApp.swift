@@ -46,7 +46,7 @@ final class GlossApp: NSObject, NSApplicationDelegate {
 
     private func addMenu() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "character.book.closed", accessibilityDescription: "Gloss")
+        item.button?.image = MenuBarIcon.image
         let menu = NSMenu()
         menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
         menu.addItem(withTitle: "Quit Gloss", action: #selector(NSApplication.terminate), keyEquivalent: "q")
