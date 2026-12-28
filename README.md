@@ -34,8 +34,12 @@ curl -fsSL https://raw.githubusercontent.com/djordjejanjic/gloss/main/install.sh
 The command downloads the newest release, does a check of its checksum, and puts Gloss in `/Applications`. You can
 read [the script](install.sh) before you run it.
 
-Gloss is not in the App Store, and Apple did not notarize it. If you download `Gloss.zip` with a browser, macOS
-blocks the app. Use the command.
+Apple notarized Gloss. This means that Apple did a check of the app for malicious software. Gloss is not in the App
+Store.
+
+If you do not want to use Terminal, download `Gloss.zip` from the
+[newest release](https://github.com/djordjejanjic/gloss/releases/latest). Open it and move Gloss to the Applications
+folder.
 
 ## Set up
 
@@ -105,8 +109,9 @@ The service can charge you for each translation.
 
 ## Update or remove Gloss
 
-To update Gloss, run the install command again. Then give the permissions again, because macOS connects them to one
-build of the app.
+To update Gloss, run the install command again. Your permissions and settings stay the same.
+
+Version 0.1.0 had a different signature. If you update from version 0.1.0, give the permissions again one time.
 
 To remove Gloss and the recommended model, quit Gloss and run these commands:
 
