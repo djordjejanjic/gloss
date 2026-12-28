@@ -140,3 +140,7 @@ open build/release/Build/Products/Release/Gloss.app
 | `Sources/Page.swift` | Finds words, lines and columns in the text from the screen |
 | `Sources/Translator.swift` | Sends the text to Ollama, Claude or an OpenAI-compatible service |
 | `Sources/Overlay.swift` | Draws the bubble |
+
+## License
+
+Gloss has the [MIT license](LICENSE). Ollama and the models have their own licenses.
