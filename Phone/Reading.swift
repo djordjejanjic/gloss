@@ -21,6 +21,7 @@ final class Reading {
     /// The words, once they have been read.
     private var words: Page?
     private var drag: (start: CGPoint, end: CGPoint)?
+    private var isTouching = false
     private var passage: Passage?
     private var work: Task<Void, Never>?
 
@@ -54,12 +55,16 @@ final class Reading {
     // MARK: Selecting
 
     func dragged(from start: CGPoint, to end: CGPoint) {
-        if drag == nil { clear() }
+        if !isTouching { clear() }
+        isTouching = true
         drag = (start, end)
         mark()
     }
 
-    func lifted() {
+    func lifted(from start: CGPoint, at end: CGPoint) {
+        // For a very short tap, this can be the only report of the touch.
+        dragged(from: start, to: end)
+        isTouching = false
         let settings = Settings.shared
         work = Task {
             let wait = Task {
@@ -74,7 +79,6 @@ final class Reading {
                     try Task.checkCancellation()
                     mark()
                 }
-                drag = nil
                 guard let passage, !passage.text.isEmpty else { return clear() }
                 let request = TranslationRequest(text: passage.text, context: passage.context, language: settings.language)
                 var text = ""
@@ -100,6 +104,7 @@ final class Reading {
         work?.cancel()
         work = nil
         drag = nil
+        isTouching = false
         passage = nil
         marks = []
         bubble = nil

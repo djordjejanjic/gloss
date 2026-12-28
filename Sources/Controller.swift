@@ -12,6 +12,8 @@ final class Controller {
     private var monitors: [Any] = []
     private var start: CGPoint?
     private var work: Task<Void, Never>?
+    /// Shows "…" when finding the words or the first word of the translation takes a moment.
+    private var wait: Task<Void, Error>?
     private lazy var escape = EscapeKey { [weak self] in self?.dismiss() }
 
     init() {
@@ -60,8 +62,13 @@ final class Controller {
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(drag.end) }) else { return }
         dismiss()
         escape.isActive = true
+        let area = drag.area.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY)
+        wait = Task {
+            try await Task.sleep(for: .milliseconds(350))
+            show("…", over: area, on: screen)
+        }
         work = Task {
-            var anchor = drag.area.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY)
+            var anchor = area
             do {
                 let request: TranslationRequest
                 if let selection = await selection(drag) {
@@ -71,6 +78,7 @@ final class Controller {
                 } else {
                     log.info("read the screen: \(SelectedText.report, privacy: .public)")
                     guard let passage = try await passageOnScreen(screen, drag, message: {
+                        wait?.cancel()
                         show($0, over: anchor, on: screen)
                     }) else { return dismiss() }
                     try Task.checkCancellation()
@@ -82,6 +90,8 @@ final class Controller {
                 guard !request.text.isEmpty else { return dismiss() }
                 try await stream(request, over: anchor, on: screen)
             } catch {
+                guard !Task.isCancelled else { return }
+                wait?.cancel()
                 show(error.localizedDescription, over: anchor, on: screen)
             }
         }
@@ -109,30 +119,30 @@ final class Controller {
         if !Reader.isReady {
             message("Getting ready to read the screen. This happens once and takes about half a minute.")
         }
-        let page = try await Reader.read(screen)
         let origin = screen.frame.origin
+        let started = ContinuousClock.now
+        let page = try await Reader.read(screen, around: drag.area.offsetBy(dx: -origin.x, dy: -origin.y))
+        log.info("found \(page.lines.count) lines in \((ContinuousClock.now - started).description, privacy: .public)")
         let from = CGPoint(x: drag.start.x - origin.x, y: drag.start.y - origin.y)
         let to = CGPoint(x: drag.end.x - origin.x, y: drag.end.y - origin.y)
-        guard let first = page.word(at: from) ?? page.word(at: to) else { return nil }
+        guard let first = page.word(at: from) ?? page.word(at: to) else {
+            log.info("no words at the ends of the drag")
+            return nil
+        }
         return page.passage(from: first, to: page.word(near: to, inColumnOf: first))
     }
 
     // MARK: Translating
 
     private func stream(_ request: TranslationRequest, over anchor: CGRect, on screen: NSScreen) async throws {
-        let wait = Task {
-            try await Task.sleep(for: .milliseconds(350))
-            show("…", over: anchor, on: screen)
-        }
-        defer { wait.cancel() }
         let translator = settings.translator
         if translator is OllamaTranslator { try await Ollama.start() }
         var text = ""
         for try await piece in translator.translate(request) {
             text += piece
             let shown = request.language.fixingScript(text.trimmingCharacters(in: .whitespacesAndNewlines))
-            guard !shown.isEmpty else { continue }
-            wait.cancel()
+            guard !shown.isEmpty, !Task.isCancelled else { continue }
+            wait?.cancel()
             show(shown, over: anchor, on: screen)
         }
         try Task.checkCancellation()
@@ -148,6 +158,8 @@ final class Controller {
     private func dismiss() {
         work?.cancel()
         work = nil
+        wait?.cancel()
+        wait = nil
         start = nil
         escape.isActive = false
         overlay.canvas.marks = []

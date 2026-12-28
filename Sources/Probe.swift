@@ -50,9 +50,12 @@ enum Probe {
         await Reader.warmUp()
         let clock = ContinuousClock()
         var mark = clock.now
-        let page = try await Reader.read(image, size: size)
-        print("read page:", clock.now - mark)
         func scaled(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * size.width, y: p.y * size.height) }
+        let region = Reader.region(around: Drag(start: scaled(from), end: scaled(to)).area, in: size)
+        let part = image.cropping(to: CGRect(
+            x: region.minX * 2, y: (size.height - region.maxY) * 2, width: region.width * 2, height: region.height * 2))!
+        let page = try await Reader.read(part, size: region.size, origin: region.origin)
+        print("read page:", clock.now - mark)
         guard let anchor = page.word(at: scaled(from)) else { return print("no word there") }
         let passage = page.passage(from: anchor, to: page.word(near: scaled(to), inColumnOf: anchor))
         print("marked:", passage.text, "\ncontext:", passage.context)

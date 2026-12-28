@@ -10,13 +10,14 @@ enum Reader {
     /// False until the system has prepared the model.
     @MainActor private(set) static var isReady = false
 
-    static func read(_ image: CGImage, size: CGSize) async throws -> Page {
+    /// `origin` is the place of the picture on the screen, when it shows only a part of it.
+    static func read(_ image: CGImage, size: CGSize, origin: CGPoint = .zero) async throws -> Page {
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
         // Not automatic detection: that loads a second model, which stalls the first page by half a minute.
         request.recognitionLanguages = languages
         let observations = try await request.perform(on: image)
-        let fragments = observations.compactMap { line(from: $0, size: size) }
+        let fragments = observations.compactMap { line(from: $0, size: size, origin: origin) }
         return Page(fragments: fragments)
     }
 
@@ -35,12 +36,12 @@ enum Reader {
         await MainActor.run { isReady = true }
     }
 
-    private static func line(from observation: RecognizedTextObservation, size: CGSize) -> Line? {
+    private static func line(from observation: RecognizedTextObservation, size: CGSize, origin: CGPoint) -> Line? {
         guard let candidate = observation.topCandidates(1).first else { return nil }
         let text = candidate.string
         let words = text.split(whereSeparator: \.isWhitespace).compactMap { part -> Word? in
             guard let box = candidate.boundingBox(for: part.startIndex..<part.endIndex)?.boundingBox.cgRect else { return nil }
-            let rect = CGRect(x: box.minX * size.width, y: box.minY * size.height,
+            let rect = CGRect(x: origin.x + box.minX * size.width, y: origin.y + box.minY * size.height,
                               width: box.width * size.width, height: box.height * size.height)
             return Word(text: String(part), rect: rect)
         }

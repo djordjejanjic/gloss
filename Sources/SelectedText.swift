@@ -26,11 +26,11 @@ enum SelectedText {
     static func read(_ drag: Drag, usingPointer: Bool) -> Selection? {
         let system = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(system, 0.5)
+        report = "drag \(brief(drag.area))"
         let pointed = [drag.start, drag.end].compactMap { element(at: $0, in: system) }
         let focused = element(system, kAXFocusedUIElementAttribute)
         let app = pointed.first.map(processID)
 
-        report = "drag \(brief(drag.area))"
         let deadline = ContinuousClock.now + .seconds(1)
         var seen = Set<AXUIElement>()
         var elements: [AXUIElement] = []
@@ -71,8 +71,29 @@ enum SelectedText {
     private static func element(at point: CGPoint, in system: AXUIElement) -> AXUIElement? {
         let flipped = flip(CGRect(origin: point, size: .zero)).origin
         var hit: AXUIElement?
-        AXUIElementCopyElementAtPosition(system, Float(flipped.x), Float(flipped.y), &hit)
+        let status = AXUIElementCopyElementAtPosition(system, Float(flipped.x), Float(flipped.y), &hit)
+        if let hit { return hit }
+
+        // The system doesn't always know what is under the pointer, for example on a second screen. The app knows.
+        guard let owner = windowOwner(at: flipped) else {
+            report += ", nothing under the pointer (\(status.rawValue))"
+            return nil
+        }
+        let app = AXUIElementCreateApplication(owner)
+        AXUIElementSetMessagingTimeout(app, 0.5)
+        let second = AXUIElementCopyElementAtPosition(app, Float(flipped.x), Float(flipped.y), &hit)
+        report += ", asked the app (\(status.rawValue), \(second.rawValue))"
         return hit
+    }
+
+    /// The app whose window is in front at this place, measured from the top of the main screen.
+    private static func windowOwner(at point: CGPoint) -> pid_t? {
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[CFString: Any]] ?? []
+        return windows.first { window in
+            guard window[kCGWindowLayer] as? Int == 0, let place = window[kCGWindowBounds],
+                  let bounds = CGRect(dictionaryRepresentation: place as! CFDictionary) else { return false }
+            return bounds.contains(point)
+        }?[kCGWindowOwnerPID] as? pid_t
     }
 
     private static func processID(_ element: AXUIElement) -> pid_t {

@@ -43,7 +43,7 @@ struct PictureView: View {
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { reading.dragged(from: onPicture($0.startLocation), to: onPicture($0.location)) }
-                        .onEnded { _ in reading.lifted() })
+                        .onEnded { reading.lifted(from: onPicture($0.startLocation), at: onPicture($0.location)) })
             }
             .ignoresSafeArea()
         }

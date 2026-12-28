@@ -151,10 +151,33 @@ open build/release/Build/Products/Release/Gloss.app
 | --- | --- |
 | `Sources/Controller.swift` | Finds the selection and shows the translation |
 | `Sources/SelectedText.swift` | Gets the selected text from the other app |
-| `Sources/Reader.swift` | Reads text from the screen |
-| `Sources/Page.swift` | Finds words, lines and columns in the text from the screen |
-| `Sources/Translator.swift` | Sends the text to Ollama, Claude or an OpenAI-compatible service |
+| `Sources/ScreenPicture.swift` | Takes a picture of the screen around the words |
+| `Sources/Ollama.swift` | Downloads the local model and sends the text to it |
 | `Sources/Overlay.swift` | Draws the bubble |
+| `Shared/Reader.swift` | Reads the text in a picture |
+| `Shared/Page.swift` | Finds words, lines and columns in this text |
+| `Shared/Translator.swift` | Sends the text to Claude or an OpenAI-compatible service |
+| `Phone/` | The iPhone app |
+
+## Try the iPhone version
+
+The iPhone version is new, and you must build it from source. An iPhone app cannot read the text in a different app.
+Thus a shortcut takes a screenshot and gives it to Gloss. You then select the words in the picture.
+
+You need an API key, or Ollama on a Mac that your iPhone can connect to.
+
+1. Connect your iPhone to your Mac.
+2. Open `Gloss.xcodeproj` in Xcode. Select the **GlossPhone** scheme and your team, and click **Run**.
+3. In the Shortcuts app, make a new shortcut.
+4. Add the action **Take Screenshot**.
+5. Add the action **Translate from Picture** from Gloss.
+6. Set the Action button or Back Tap to this shortcut in the Settings app.
+7. In Gloss, select your language and enter the data for your service. Then tap **Try it**.
+
+To translate, start the shortcut while you read. Then drag your finger across the words, or tap one word. To go back to
+your book, swipe right along the bottom edge of the screen.
+
+Gloss does not save the screenshot, and removes it when you go out of the app.
 
 ## License
 
