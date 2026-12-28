@@ -58,11 +58,12 @@ struct Page: Sendable {
 
     // MARK: Finding words
 
-    /// The word under a point, or nil when the point is on empty paper.
-    func word(at point: CGPoint) -> Position? {
+    /// The word under a point, or nil when the point is on empty paper. A finger needs a larger reach than a pointer.
+    func word(at point: CGPoint, reach: CGFloat = 0) -> Position? {
         guard let hit = nearest(to: point, in: Array(lines.indices)) else { return nil }
         let r = lines[hit.line].words[hit.word].rect
-        return r.insetBy(dx: -0.35 * r.height, dy: -0.35 * r.height).contains(point) ? hit : nil
+        let margin = max(reach, 0.35 * r.height)
+        return r.insetBy(dx: -margin, dy: -margin).contains(point) ? hit : nil
     }
 
     /// The word a drag has reached. It never leaves the column of the word it started on.

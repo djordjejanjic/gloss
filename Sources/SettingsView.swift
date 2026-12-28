@@ -93,49 +93,9 @@ struct SettingsView: View {
     private func tryIt() {
         isTrying = true
         trial = "…"
-        let request = TranslationRequest(
-            text: "current", context: "The current flows through copper.", language: settings.language)
-        let translator = settings.translator
         Task {
-            defer { isTrying = false }
-            do {
-                if translator is OllamaTranslator { try await Ollama.start() }
-                let start = ContinuousClock.now
-                var text = ""
-                for try await piece in translator.translate(request) { text += piece }
-                let seconds = (ContinuousClock.now - start) / .seconds(1)
-                let shown = settings.language.fixingScript(text.trimmingCharacters(in: .whitespacesAndNewlines))
-                trial = "\(shown)  (\(seconds.formatted(.number.precision(.fractionLength(1)))) s)"
-            } catch {
-                trial = error.localizedDescription
-            }
-        }
-    }
-}
-
-/// Six small bubbles, each in its own colours.
-private struct ThemePicker: View {
-    @Binding var theme: Theme
-
-    var body: some View {
-        HStack(spacing: 8) {
-            ForEach(Theme.allCases) { option in
-                let shape = RoundedRectangle(cornerRadius: 4)
-                Button { theme = option } label: {
-                    Text("Aa")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Color(nsColor: NSColor(option.text)))
-                        .frame(width: 32, height: 22)
-                        .background(Color(nsColor: NSColor(option.background)), in: shape)
-                        .overlay(shape.strokeBorder(.primary.opacity(0.2), lineWidth: 0.5))
-                        .padding(3)
-                        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(option == theme ? Color.accentColor : .clear, lineWidth: 2))
-                }
-                .buttonStyle(.plain)
-                .help(option.name)
-                .accessibilityLabel(option.name)
-                .accessibilityAddTraits(option == theme ? .isSelected : [])
-            }
+            trial = await settings.trial()
+            isTrying = false
         }
     }
 }
