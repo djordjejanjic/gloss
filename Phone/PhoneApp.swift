@@ -13,7 +13,7 @@ struct PhoneApp: App {
             try? Reading.shared.open(data)
         }
         #endif
-        Task.detached(priority: .utility) { await Reader.warmUp() }
+        Task.detached(priority: .utility) { await Reader.prepare() }
     }
 
     var body: some Scene {

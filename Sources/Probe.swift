@@ -4,6 +4,7 @@ import AppKit
 /// Checks the app without anyone holding a key.
 ///
 ///     Gloss -image page.png -from 0.5,0.4 -to 0.6,0.4 -out result.png   reads a picture, draws the result to a file
+///                                                                      -prepare YES waits for the accurate recognition
 ///     Gloss -live YES -from 700,400 -to 800,400                         translates a place on the real screen
 ///     Gloss -install hy-mt3                                            installs a local model
 ///     Gloss -openSettings YES                                         opens Settings right away
@@ -34,7 +35,7 @@ enum Probe {
         }
         if d.bool(forKey: "live") {
             Task {
-                await Reader.warmUp()
+                await Reader.prepare()
                 controller.translate(Drag(start: point("from"), end: point("to")))
                 try? await Task.sleep(for: .seconds(d.string(forKey: "stay").flatMap(Double.init) ?? 3))
                 exit(0)
@@ -47,7 +48,7 @@ enum Probe {
     private static func draw(_ path: String, from: CGPoint, to: CGPoint, out: String) async throws {
         let image = NSImage(contentsOfFile: path)!.cgImage(forProposedRect: nil, context: nil, hints: nil)!
         let size = CGSize(width: image.width / 2, height: image.height / 2)
-        await Reader.warmUp()
+        if UserDefaults.standard.bool(forKey: "prepare") { await Reader.prepare() }
         let clock = ContinuousClock()
         var mark = clock.now
         func scaled(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * size.width, y: p.y * size.height) }

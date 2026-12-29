@@ -77,10 +77,7 @@ final class Controller {
                     request = TranslationRequest(text: selection.text, context: selection.context, language: settings.language)
                 } else {
                     log.info("read the screen: \(SelectedText.report, privacy: .public)")
-                    guard let passage = try await passageOnScreen(screen, drag, message: {
-                        wait?.cancel()
-                        show($0, over: anchor, on: screen)
-                    }) else { return dismiss() }
+                    guard let passage = try await passageOnScreen(screen, drag) else { return dismiss() }
                     try Task.checkCancellation()
                     overlay.canvas.marks = passage.marks
                     anchor = passage.marks.dropFirst().reduce(passage.marks[0]) { $0.union($1) }
@@ -108,16 +105,11 @@ final class Controller {
         return nil
     }
 
-    private func passageOnScreen(
-        _ screen: NSScreen, _ drag: Drag, message: (String) -> Void
-    ) async throws -> Passage? {
+    private func passageOnScreen(_ screen: NSScreen, _ drag: Drag) async throws -> Passage? {
         guard CGPreflightScreenCaptureAccess() else {
             throw TranslationError(SelectedText.isAllowed
                 ? "Gloss did not get this text from the app. To read it from the screen, allow Screen Recording in Gloss's settings."
                 : "Allow Accessibility in Gloss's settings, so that it can see the text you select.")
-        }
-        if !Reader.isReady {
-            message("Getting ready to read the screen. This happens once and takes about half a minute.")
         }
         let origin = screen.frame.origin
         let started = ContinuousClock.now
