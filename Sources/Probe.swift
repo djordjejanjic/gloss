@@ -35,7 +35,7 @@ enum Probe {
         }
         if d.bool(forKey: "live") {
             Task {
-                await Reader.prepare()
+                await Reader.prepare(for: Settings.shared.bookLanguage)
                 controller.translate(Drag(start: point("from"), end: point("to")))
                 try? await Task.sleep(for: .seconds(d.string(forKey: "stay").flatMap(Double.init) ?? 3))
                 exit(0)
@@ -48,14 +48,14 @@ enum Probe {
     private static func draw(_ path: String, from: CGPoint, to: CGPoint, out: String) async throws {
         let image = NSImage(contentsOfFile: path)!.cgImage(forProposedRect: nil, context: nil, hints: nil)!
         let size = CGSize(width: image.width / 2, height: image.height / 2)
-        if UserDefaults.standard.bool(forKey: "prepare") { await Reader.prepare() }
+        if UserDefaults.standard.bool(forKey: "prepare") { await Reader.prepare(for: Settings.shared.bookLanguage) }
         let clock = ContinuousClock()
         var mark = clock.now
         func scaled(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * size.width, y: p.y * size.height) }
         let region = Reader.region(around: Drag(start: scaled(from), end: scaled(to)).area, in: size)
         let part = image.cropping(to: CGRect(
             x: region.minX * 2, y: (size.height - region.maxY) * 2, width: region.width * 2, height: region.height * 2))!
-        let page = try await Reader.read(part, size: region.size, origin: region.origin)
+        let page = try await Reader.read(part, in: Settings.shared.bookLanguage, size: region.size, origin: region.origin)
         print("read page:", clock.now - mark)
         guard let anchor = page.word(at: scaled(from)) else { return print("no word there") }
         let passage = page.passage(from: anchor, to: page.word(near: scaled(to), inColumnOf: anchor))

@@ -5,6 +5,8 @@ import Foundation
 struct Word: Equatable, Sendable {
     let text: String
     let rect: CGRect
+    /// True when no space comes before this word on its line, as in Japanese.
+    var isJoined = false
 }
 
 struct Line: Equatable, Sendable {
@@ -48,7 +50,9 @@ struct Page: Sendable {
                 return overlap > 0.6 * min(l.height, r.height) && gap > -0.5 * r.height && gap < 1.2 * min(l.height, r.height)
             }
             if let match {
-                result[match] = Line(words: result[match].words + fragment.words)
+                // From left to right, but Arabic is read from the right.
+                let parts = [result[match].words, fragment.words]
+                result[match] = Line(words: Array((BookText.isRightToLeft(fragment.words[0].text) ? parts.reversed() : parts).joined()))
             } else {
                 result.append(fragment)
             }
@@ -111,7 +115,7 @@ struct Page: Sendable {
             for (i, word) in lines[line].words.enumerated() {
                 let position = Position(line: line, word: i)
                 let isMarked = position >= start && position <= end
-                builder.add(word.text, marked: isMarked, startsLine: i == 0)
+                builder.add(word, marked: isMarked, startsLine: i == 0)
                 if isMarked { marked = marked?.union(word.rect) ?? word.rect }
             }
             if let marked { marks.append(marked) }
@@ -157,18 +161,19 @@ private struct TextBuilder {
         return BookText.sentences(in: text, touching: start..<end)
     }
 
-    mutating func add(_ word: String, marked: Bool, startsLine: Bool) {
+    mutating func add(_ word: Word, marked: Bool, startsLine: Bool) {
         // Offsets, because changing the string invalidates its indices.
         var startOffset = start.map { text.distance(from: text.startIndex, to: $0) }
         var endOffset = end.map { text.distance(from: text.startIndex, to: $0) }
 
-        if startsLine, text.count > 1, text.hasSuffix("-"), word.first?.isLowercase == true {
+        if startsLine, text.count > 1, text.hasSuffix("-"), word.text.first?.isLowercase == true {
             text.removeLast()
-        } else if !text.isEmpty {
+        } else if let last = text.last, let next = word.text.first, !word.isJoined,
+                  !(startsLine && BookText.isUnspaced(last) && BookText.isUnspaced(next)) {
             text += " "
         }
         let wordOffset = text.count
-        text += word
+        text += word.text
         if marked {
             startOffset = startOffset ?? wordOffset
             endOffset = text.count

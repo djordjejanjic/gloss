@@ -113,10 +113,11 @@ final class Controller {
         }
         let origin = screen.frame.origin
         let started = ContinuousClock.now
-        let page = try await Reader.read(screen, around: drag.area.offsetBy(dx: -origin.x, dy: -origin.y))
-        log.info("found \(page.lines.count) lines in \((ContinuousClock.now - started).description, privacy: .public)")
         let from = CGPoint(x: drag.start.x - origin.x, y: drag.start.y - origin.y)
         let to = CGPoint(x: drag.end.x - origin.x, y: drag.end.y - origin.y)
+        let page = try await Reader.read(
+            screen, around: drag.area.offsetBy(dx: -origin.x, dy: -origin.y), in: settings.bookLanguage, wordsAt: [from, to])
+        log.info("found \(page.lines.count) lines in \((ContinuousClock.now - started).description, privacy: .public)")
         guard let first = page.word(at: from) ?? page.word(at: to) else {
             log.info("no words at the ends of the drag")
             return nil

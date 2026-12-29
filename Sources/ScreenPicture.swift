@@ -9,7 +9,7 @@ extension Reader {
 
     /// Reads the part of a screen around the words. All places are measured from the bottom left of the screen.
     @MainActor
-    static func read(_ screen: NSScreen, around words: CGRect) async throws -> Page {
+    static func read(_ screen: NSScreen, around words: CGRect, in language: BookLanguage, wordsAt points: [CGPoint]) async throws -> Page {
         let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let display = content.displays.first(where: { $0.displayID == id }) else {
@@ -30,6 +30,6 @@ extension Reader {
         configuration.scalesToFit = true
         configuration.showsCursor = false
         let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration)
-        return try await read(image, size: region.size, origin: region.origin)
+        return try await read(image, in: language, size: region.size, origin: region.origin, wordsAt: points)
     }
 }

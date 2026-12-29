@@ -19,7 +19,8 @@ final class GlossApp: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         addMenu()
         controller = Controller()
-        Task.detached(priority: .utility) { await Reader.prepare() }
+        let language = Settings.shared.bookLanguage
+        Task.detached(priority: .utility) { await Reader.prepare(for: language) }
         #if DEBUG
         if Probe.run(controller!) { return }
         #endif

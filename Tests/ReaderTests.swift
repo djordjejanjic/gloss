@@ -18,7 +18,7 @@ final class ReaderTests: XCTestCase {
     }
 
     func testWordsAreWhereTheyAreDrawn() async throws {
-        let page = try await Reader.readFast(picture(font: "Georgia", ink: .black, paper: .white), size: size, origin: CGPoint(x: 1000, y: 500))
+        let page = try await Reader.readFast(picture(font: "Georgia", ink: .black, paper: .white), in: .english, size: size, origin: CGPoint(x: 1000, y: 500))
         let first = try XCTUnwrap(page.lines.first?.words.first)
         XCTAssertEqual(first.text, "Never")
         XCTAssertEqual(first.rect.minX, 1020, accuracy: 4)
@@ -27,7 +27,7 @@ final class ReaderTests: XCTestCase {
     }
 
     private func check(font: String, ink: NSColor, paper: NSColor) async throws {
-        let page = try await Reader.readFast(picture(font: font, ink: ink, paper: paper), size: size)
+        let page = try await Reader.readFast(picture(font: font, ink: ink, paper: paper), in: .english, size: size)
         let words = page.lines.flatMap(\.words).map(\.text)
         let missed = text.split(separator: " ").map(String.init).filter { !words.contains($0) }
         XCTAssertLessThanOrEqual(missed.count, 2, "\(font) missed \(missed)")

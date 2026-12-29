@@ -63,6 +63,41 @@ final class PageTests: XCTestCase {
         ])
         XCTAssertEqual(page.lines.count, 2)
     }
+
+    /// The words of a line without spaces, as the reader makes them. Each character is 20 pt wide.
+    private func unspacedLine(_ text: String, y: CGFloat) -> Line {
+        Line(words: BookText.words(in: text[...]).map { range in
+            let start = text.distance(from: text.startIndex, to: range.lowerBound)
+            let rect = CGRect(x: CGFloat(start) * 20, y: y, width: CGFloat(text[range].count) * 20, height: 20)
+            return Word(text: String(text[range]), rect: rect, isJoined: start > 0)
+        })
+    }
+
+    func testJapaneseWordAndSentenceHaveNoSpaces() throws {
+        let page = Page(fragments: [unspacedLine("彼は本を閉じて窓の", y: 300), unspacedLine("外を見た。雪が降る。", y: 272)])
+        let word = try passage(page, CGPoint(x: 50, y: 310), CGPoint(x: 50, y: 310))
+        XCTAssertEqual(word.text, "本")
+        XCTAssertEqual(word.context, "彼は本を閉じて窓の外を見た。")
+        let both = try passage(page, CGPoint(x: 150, y: 310), CGPoint(x: 10, y: 282))
+        XCTAssertEqual(both.text, "窓の外")
+    }
+
+    func testWordsWithoutSpacesCoverTheWholeText() {
+        for text in ["彼は、本を閉じた。", "他合上书，望着窗外。", "เขาปิดหนังสือแล้วมอง", "plain"] {
+            let words = BookText.words(in: text[...]).map { String(text[$0]) }
+            XCTAssertEqual(words.joined(), text)
+            XCTAssertEqual(words.count > 1, text != "plain")
+        }
+    }
+
+    func testArabicPiecesJoinFromTheRight() throws {
+        let page = Page(fragments: [
+            Line(words: [Word(text: "الكتاب", rect: CGRect(x: 200, y: 100, width: 60, height: 20))]),
+            Line(words: [Word(text: "أغلق", rect: CGRect(x: 270, y: 100, width: 50, height: 20))]),
+        ])
+        XCTAssertEqual(page.lines.count, 1)
+        XCTAssertEqual(page.lines[0].words.map(\.text), ["أغلق", "الكتاب"])
+    }
 }
 
 final class BookTextTests: XCTestCase {

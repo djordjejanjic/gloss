@@ -22,6 +22,13 @@ final class Settings {
     static let shared = Settings()
 
     var languageID: String { didSet { save(languageID, "language") } }
+    var bookLanguageID: String {
+        didSet {
+            save(bookLanguageID, "bookLanguage")
+            let language = bookLanguage
+            Task.detached(priority: .utility) { await Reader.prepare(for: language) }
+        }
+    }
     var theme: Theme { didSet { save(theme.rawValue, "theme") } }
     var engine: Engine { didSet { save(engine.rawValue, "engine") } }
     var claudeModel: String { didSet { save(claudeModel, "claudeModel") } }
@@ -36,6 +43,7 @@ final class Settings {
     #endif
 
     var language: Language { .with(id: languageID) }
+    var bookLanguage: BookLanguage { .with(id: bookLanguageID) }
 
     var translator: any Translator {
         switch engine {
@@ -52,6 +60,7 @@ final class Settings {
     private init() {
         let d = UserDefaults.standard
         languageID = d.string(forKey: "language") ?? "sr-Latn"
+        bookLanguageID = d.string(forKey: "bookLanguage") ?? BookLanguage.english.id
         theme = d.string(forKey: "theme").flatMap(Theme.init) ?? .dark
         #if os(macOS)
         engine = d.string(forKey: "engine").flatMap(Engine.init) ?? .local

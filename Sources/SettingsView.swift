@@ -24,6 +24,12 @@ struct SettingsView: View {
                 }
             }
             Section {
+                Picker(selection: $settings.bookLanguageID) {
+                    ForEach(BookLanguage.all) { Text($0.name).tag($0.id) }
+                } label: {
+                    Text("Book language")
+                    Text("For when Gloss reads the text from the screen.")
+                }
                 Picker("Translate into", selection: $settings.languageID) {
                     ForEach(Language.all) { Text($0.name).tag($0.id) }
                 }

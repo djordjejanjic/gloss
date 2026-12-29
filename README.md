@@ -10,7 +10,8 @@ translation above the words.
 - Gloss translates on your Mac with a local model, or online with your own API key.
 - Gloss reads the full sentence to find the correct meaning. In a book about physics, "current" becomes "struja"
   (electricity) in Serbian, not "trenutni" (at this time).
-- Gloss can translate into 31 languages. We tested only translations from English into Serbian.
+- Gloss can translate from almost all languages into 31 languages. Most of our tests were
+  from English into Serbian.
 
 ## What you need
 
@@ -48,7 +49,8 @@ folder.
 3. In System Settings, set the switch for Gloss to on.
 4. Next to **Screen Recording**, click **Allow…** and set the switch to on. We recommend this permission.
 5. If macOS tells you to open Gloss again, do so.
-6. In the settings of Gloss, select your language in **Translate into**.
+6. In the settings of Gloss, select the language of your book in **Book language**. Select your language in
+   **Translate into**.
 7. If the settings show **Ollama is not installed**, click **Get Ollama**. Install Ollama and open it one time.
 8. Next to **This model is not on your Mac yet**, click **Download**.
 9. Click **Try it** to make sure that the translation works.
@@ -73,6 +75,19 @@ Hold Option and drag across the text.
 
 If you do not give this permission, some selections show a message and no translation. The first time that Gloss reads
 the screen, macOS can use approximately 30 seconds to prepare.
+
+### Book language
+
+When an app gives the text that you selected, Gloss finds the language of the text itself. When Gloss reads the text from
+the screen, it must know the language of the book. Set it in **Book language**. You can select one of 28 languages.
+
+For English, French, German, Italian, Portuguese, and Spanish, Gloss has a second method to read the screen. For the
+other languages, macOS must prepare first. If a message tells you this, wait approximately 30 seconds and select the
+words again.
+
+This setting does not change the language that Gloss translates into. Gloss can translate into Serbian from each of these
+languages. Only for a book that is written in Serbian Latin, select **Czech**, because macOS cannot read Serbian from the
+screen. Gloss can then read some letters incorrectly, for example "đ".
 
 ## Select a model
 
@@ -174,7 +189,7 @@ Gloss can translate on the iPhone itself, without a network. This needs an iPhon
 4. Add the action **Take Screenshot**.
 5. Add the action **Translate from Picture** from Gloss.
 6. Set the Action button or Back Tap to this shortcut in the Settings app.
-7. In Gloss, select your language.
+7. In Gloss, select the language of your book and your language.
 8. Tap **Download** and wait until the model is on your iPhone. If you use an API key, enter it and do not download the
    model.
 9. Tap **Try it**.

@@ -13,7 +13,8 @@ struct PhoneApp: App {
             try? Reading.shared.open(data)
         }
         #endif
-        Task.detached(priority: .utility) { await Reader.prepare() }
+        let language = Settings.shared.bookLanguage
+        Task.detached(priority: .utility) { await Reader.prepare(for: language) }
     }
 
     var body: some Scene {

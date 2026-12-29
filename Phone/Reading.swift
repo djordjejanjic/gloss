@@ -37,7 +37,8 @@ final class Reading {
         let size = CGSize(width: image.width / 3, height: image.height / 3)
         picture = Picture(image: image, size: size)
         preparation = Task { await Settings.shared.translator.prepare() }
-        let page = Task { try await Reader.read(image, size: size) }
+        let language = Settings.shared.bookLanguage
+        let page = Task { try await Reader.read(image, in: language, size: size) }
         self.page = page
         Task {
             guard let words = try? await page.value, self.page == page else { return }
