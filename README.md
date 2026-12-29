@@ -35,6 +35,12 @@ curl -fsSL https://raw.githubusercontent.com/djordjejanjic/gloss/main/install.sh
 The command downloads the newest release, does a check of its checksum, and puts Gloss in `/Applications`. You can
 read [the script](install.sh) before you run it.
 
+If you use [Homebrew](https://brew.sh), you can run this command as an alternative:
+
+```sh
+brew install --cask djordjejanjic/tap/gloss
+```
+
 Apple notarized Gloss. This means that Apple did a check of the app for malicious software. Gloss is not in the App
 Store.
 
@@ -134,7 +140,8 @@ The service can charge you for each translation.
 
 ## Update or remove Gloss
 
-To update Gloss, run the install command again. Your permissions and settings stay the same.
+To update Gloss, run the install command again. If you installed Gloss with Homebrew, run `brew upgrade --cask gloss`.
+Your permissions and settings stay the same.
 
 Version 0.1.0 had a different signature. If you update from version 0.1.0, give the permissions again one time.
 
