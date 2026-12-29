@@ -5,7 +5,7 @@
 Gloss is a macOS app that translates words while you read. Hold Option and select words in a book. Gloss shows the
 translation above the words.
 
-![A book page. A small bubble above the selected words shows their translation.](docs/demo.png)
+![Gloss in Apple Books. A sentence is selected, and a small bubble above it shows the translation. Then the settings show the colors of the bubble.](docs/overview.webp)
 
 - Gloss translates on your Mac with a local model, or online with your own API key.
 - Gloss reads the full sentence to find the correct meaning. In a book about physics, "current" becomes "struja"
